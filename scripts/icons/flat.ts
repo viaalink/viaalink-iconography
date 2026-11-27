@@ -773,6 +773,16 @@ export const FLAT: Record<string, string> = {
     part("M5.0 19.4v-5.2h5.2z", "p", "s"),
   ].join(""),
 
+  // share: the three-node share sign; the source (red) sends two red tubes to two cream nodes
+  share: [
+    line("M7.2 12L16.8 6.2M7.2 12l9.6 5.8", "s", 2.4).replace("<path", `<path transform="translate(0 ${LIP})"`),
+    line("M7.2 12L16.8 6.2M7.2 12l9.6 5.8", "p", 2.4),
+    part(ellipse(17.4, 5.8, 3.1, 3.1), "n", "m"),
+    part(ellipse(17.4, 18.2, 3.1, 3.1), "n", "m"),
+    part(ellipse(6.4, 12.0, 3.7, 3.7), "p", "s"),
+    `<circle cx="6.4" cy="12" r="1.9" fill="none" stroke="{c}" stroke-width="1"/>`,
+  ].join(""),
+
   // backup: database-like cylinder (red) with a cream circular arrow on the front
   backup: [
     part("M3.5 5v14a8.5 2.8 0 0 0 17 0V5z", "p", "s"),

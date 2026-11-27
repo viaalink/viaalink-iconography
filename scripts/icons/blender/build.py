@@ -2604,6 +2604,23 @@ def icon_sync():
         plate(prof, D, (0, D / 2, cz), "p", rot=FACE, edge=0.07, clean=True)
 
 
+def icon_share():
+    """Share: the three-node share sign as an object. The source node (red) on the left sends two
+    red tubes to two cream receiving nodes, up-right and down-right, all in the front plane."""
+    D = 0.5
+    src = (-0.78, 0, 1.15)
+    dst = ((0.82, 0, 1.98), (0.82, 0, 0.32))
+    for d in dst:
+        tube([src, d], 0.13, "p")
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.56, location=src, segments=64, ring_count=32)
+    finish(bpy.context.object, "p")
+    for d in dst:
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.46, location=d, segments=64, ring_count=32)
+        finish(bpy.context.object, "s")
+    # a cream ring on the source's face: the sender, read at 48 px
+    torus(0.30, 0.045, (src[0], src[1] - D * 0.98, src[2]), "c", rot=FACE)
+
+
 def icon_backup():
     """Database-like 3-tier cylinder with two clear disk seams (like icon_database) and a large
     central cream circular restore arrow wrapped onto the front face."""
@@ -3923,6 +3940,7 @@ ICONS = {
     "upload": icon_upload,
     "download": icon_download,
     "sync": icon_sync,
+    "share": icon_share,
     "backup": icon_backup,
     "voice-profile": icon_voice_profile,
     "video": icon_video,
