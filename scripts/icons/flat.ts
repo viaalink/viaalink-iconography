@@ -149,6 +149,45 @@ const ANDROID_MARK = await brandPath("android")
 const LINUX_MARK = await brandPath("linux")
 const WINDOWS_MARK = await brandPath("windows")
 
+/** The clipboard clamp shared by report and minutes. */
+const CLIP = part(
+  "M10.8 1.2h2.4a1.2 1.2 0 0 1 1.2 1.2v.4h1.2a1.4 1.4 0 0 1 1.4 1.4v1.2a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4.2a1.4 1.4 0 0 1 1.4-1.4h1.2v-.4a1.2 1.2 0 0 1 1.2-1.2z",
+  "n",
+  "m",
+)
+
+/** The four-point AI sparkle (✦), centred on x, y, radius k. */
+const sparkle = (x: number, y: number, k: number, f: Role) =>
+  `<path d="M${x} ${y - k}c${0.14 * k} ${0.62 * k} ${0.38 * k} ${0.86 * k} ${k} ${k}-${0.62 * k} ${0.14 * k}-${0.86 * k} ${0.38 * k}-${k} ${k}-${0.14 * k}-${0.62 * k}-${0.38 * k}-${0.86 * k}-${k}-${k} ${0.62 * k}-${0.14 * k} ${0.86 * k}-${0.38 * k} ${k}-${k}z" fill="{${f}}"/>`
+
+/** A gear outline: `n` teeth, outer radius ro, root radius ri. */
+const gear = (cx: number, cy: number, n: number, ro: number, ri: number) => {
+  const pts: string[] = []
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 2 * Math.PI
+    const w = Math.PI / n
+    for (const [r, da] of [
+      [ri, -w * 0.62],
+      [ro, -w * 0.36],
+      [ro, w * 0.36],
+      [ri, w * 0.62],
+    ] as const)
+      pts.push(`${(cx + r * Math.sin(a + da)).toFixed(2)} ${(cy - r * Math.cos(a + da)).toFixed(2)}`)
+  }
+  return `M${pts.join("L")}Z`
+}
+
+/** A brand capital as a filled shape in one role (glyphs.py caps; never <text>). */
+const cap = (ch: string, x: number, y: number, h: number, f: Role) => {
+  const g = CAPS[ch]
+  const k = h / 0.49
+  return `<path d="${g.d}" transform="translate(${(x - ((g.x0 + g.x1) / 2) * k).toFixed(3)} ${y}) scale(${k.toFixed(3)})" fill="{${f}}"/>`
+}
+
+/** A flat control glyph: a round stroke with its lip, no device body. */
+const glyph = (d: string, w: number, f: Role = "p", lip: Role = "s") =>
+  line(d, lip, w).replace("<path", `<path transform="translate(0 ${LIP})"`) + line(d, f, w)
+
 export const FLAT: Record<string, string> = {
   // laptop: screen with `>` and block cursor on a trapezoid base, one hinge
   cli: [
@@ -370,8 +409,12 @@ export const FLAT: Record<string, string> = {
     `<circle cx="9.2" cy="16.5" r="1.55" fill="{c}"/><circle cx="14.4" cy="14.1" r="1.55" fill="{c}"/><circle cx="14.4" cy="18.9" r="1.55" fill="{c}"/>`,
   ].join(""),
 
-  // record: the canonical Viaalink phone (logo, record button, text lines)
-  record: [viaPhone()].join(""),
+  // record (owner, app icons b1): the recording sign itself — a red dot in a dark well, sand ring round it
+  record: [
+    part(ellipse(12, 11.5, 10.2, 10.2), "n", "m"),
+    `<circle cx="12" cy="11.5" r="7.9" fill="{r}"/>`,
+    part(ellipse(12, 11.3, 5.4, 5.4), "p", "s").replace(`translate(0 ${LIP})`, "translate(0 .8)"),
+  ].join(""),
 
   // transcribe: red waveform block on the left, arrow in the middle, cream page with 3 text lines on the right
   transcribe: [
@@ -384,49 +427,35 @@ export const FLAT: Record<string, string> = {
     line("M16.6 8.1h4.2M16.6 11.2h4.2M16.6 14.3h2.6", "r", 1.4),
   ].join(""),
 
-  // minutes: red clipboard/page with the small Viaalink mark at the top and 3 cream timestamp lines (dot + line each)
+  // minutes (owner, app icons b1: one idea): clipboard, three text lines, a small speech bubble = what was said
   minutes: [
     part(rrect(3.4, 3.2, 17.2, 18.8, 2.8), "p", "s"),
     rect(5.4, 6.6, 13.2, 13.6, 1.5, "r"),
-    part(
-      "M10.8 1.2h2.4a1.2 1.2 0 0 1 1.2 1.2v.4h1.2a1.4 1.4 0 0 1 1.4 1.4v1.2a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4.2a1.4 1.4 0 0 1 1.4-1.4h1.2v-.4a1.2 1.2 0 0 1 1.2-1.2z",
-      "n",
-      "m",
-    ),
-    mark(8.9, 8.5, 6.2, "c"),
-    ...[
-      [13.6, 7.4],
-      [16.0, 7.4],
-      [18.4, 4.8],
-    ].flatMap(([y, w]) => [`<circle cx="7.6" cy="${y}" r=".8" fill="{c}"/>`, rect(9.4, y - 0.65, w, 1.3, 0.65, "c")]),
+    CLIP,
+    `<path d="M8.4 8.6h7.2a1.4 1.4 0 0 1 1.4 1.4v2.4a1.4 1.4 0 0 1-1.4 1.4h-4.2l-2.4 1.8v-1.8h-.6a1.4 1.4 0 0 1-1.4-1.4V10a1.4 1.4 0 0 1 1.4-1.4z" fill="{c}"/>`,
+    ...[10.4, 12.2].map((y) => rect(9.3, y - 0.4, y === 10.4 ? 5.6 : 3.8, 0.8, 0.4, "r")),
+    rect(7.2, 16.0, 9.6, 1.35, 0.68, "c"),
+    rect(7.2, 18.2, 6.2, 1.35, 0.68, "c"),
   ].join(""),
 
-  // report: AI summary on a clipboard, like the 2.5D model: ✦ heading, then summary lines
+  // report (owner, app icons b1: one idea): clipboard with a bar chart
   report: [
     part(rrect(3.4, 3.2, 17.2, 18.8, 2.8), "p", "s"),
     rect(5.4, 6.6, 13.2, 13.6, 1.5, "r"),
-    part(
-      "M10.8 1.2h2.4a1.2 1.2 0 0 1 1.2 1.2v.4h1.2a1.4 1.4 0 0 1 1.4 1.4v1.2a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4.2a1.4 1.4 0 0 1 1.4-1.4h1.2v-.4a1.2 1.2 0 0 1 1.2-1.2z",
-      "n",
-      "m",
-    ),
-    `<path d="M8.9 7.9c.35 1.55.85 2.05 2.4 2.4-1.55.35-2.05.85-2.4 2.4-.35-1.55-.85-2.05-2.4-2.4 1.55-.35 2.05-.85 2.4-2.4z" fill="{c}"/>`,
-    rect(12.4, 9.55, 4.6, 1.5, 0.75, "c"),
-    rect(7.2, 13.4, 9.8, 1.35, 0.68, "c"),
-    rect(7.2, 15.6, 9.8, 1.35, 0.68, "c"),
-    rect(7.2, 17.8, 5.6, 1.35, 0.68, "c"),
+    CLIP,
+    rect(7.3, 13.4, 2.6, 4.8, 0.6, "c"),
+    rect(10.7, 10.6, 2.6, 7.6, 0.6, "c"),
+    rect(14.1, 8.2, 2.6, 10.0, 0.6, "p"),
   ].join(""),
 
-  // page: personal web page with only a thin top bar, header strip, round avatar, and two content blocks
+  // page (owner, app icons b1: the old web-page card had too much detail): one sheet, folded corner, three lines
   page: [
-    part(rrect(1.8, 2.2, 20.4, 18.6, 2.6), "p", "s"),
-    rect(3.8, 3.35, 7.6, 0.85, 0.42, "c"),
-    rect(3.4, 5.0, 17.2, 14.2, 1.3, "r"),
-    rect(4.6, 6.0, 14.8, 2.1, 0.8, "c"),
-    `<circle cx="12" cy="11.3" r="2.55" fill="{c}"/>`,
-    `<circle cx="12" cy="10.55" r=".78" fill="{r}"/><path d="M10.35 13.1c0-1.05.74-1.65 1.65-1.65s1.65.6 1.65 1.65z" fill="{r}"/>`,
-    rect(4.6, 14.8, 6.9, 3.2, 0.85, "c"),
-    rect(12.5, 14.8, 6.9, 3.2, 0.85, "c"),
+    part("M6.2 1.6h8.6l5.2 5.2v13.4a2 2 0 0 1-2 2H6.2a2 2 0 0 1-2-2V3.6a2 2 0 0 1 2-2z", "p", "s"),
+    `<path d="M14.8 1.6v3.9a1.6 1.6 0 0 0 1.6 1.6H20v-.5z" fill="{s}"/>`,
+    `<path d="M14.8 1.6v3.4a1.6 1.6 0 0 0 1.6 1.6H20z" fill="{c}"/>`,
+    rect(7.4, 10.6, 9.2, 1.6, 0.8, "c"),
+    rect(7.4, 13.8, 9.2, 1.6, 0.8, "c"),
+    rect(7.4, 17.0, 5.6, 1.6, 0.8, "c"),
   ].join(""),
 
   // ai-a: the robot head of the 2.5D model seen straight on — screen face with a flat "> ✦",
@@ -492,8 +521,23 @@ export const FLAT: Record<string, string> = {
     line("M12 8.2v3.3l2.7 1.6", "c", 2.0),
   ].join(""),
 
-  // server: stacked rack of 3 rounded units (p/s body, n front panels) with side pipe ports, cream LEDs and dark vent slot
+  // server (owner, app icons b1): the stacked rack units alone; the flat set drops the side pipe ports
+  // (unclear in 2D), the 2.5D model keeps them
   server: [
+    ...[1.6, 8.7, 15.8].map((y) =>
+      [
+        part(rrect(3.6, y, 16.8, 5.6, 1.9), "p", "s"),
+        rect(4.9, y + 1.1, 14.2, 3.4, 1.0, "n"),
+        rect(5.8, y + 1.8, 4.4, 2.0, 1.0, "r"),
+        `<circle cx="7.0" cy="${y + 2.8}" r=".65" fill="{c}"/><circle cx="9.0" cy="${y + 2.8}" r=".65" fill="{c}"/>`,
+        rect(11.7, y + 1.7, 6.5, 2.2, 1.0, "p"),
+        rect(12.3, y + 2.1, 5.3, 1.4, 0.7, "r"),
+      ].join(""),
+    ),
+  ].join(""),
+
+  // server-ports: the earlier flat server with its side pipe ports, for diagrams and comparison
+  "server-ports": [
     part(rrect(0.5, 8.7, 23.0, 5.6, 2.8), "n", "m"),
     ...[1.6, 8.7, 15.8].map((y) =>
       [
@@ -841,23 +885,19 @@ export const FLAT: Record<string, string> = {
     ...[9.6, 12, 14.4].map((x) => `<circle cx="${x}" cy="17.7" r=".75" fill="{c}"/>`),
   ].join(""),
 
-  // certstore: upright red cabinet on cream foot with lower side ports, two drawers (top pulled well open with hero certificate card sticking out + big red seal & ribbon)
+  // certstore (owner, app icons b1): a certificate (sand sheet, text lines, red seal with ribbon) and a
+  // small padlock on its corner: stored, protected certificates; no person on a badge
   certstore: [
-    part(rrect(0.5, 12.6, 23.0, 5.2, 2.6), "n", "m"),
-    part(rrect(4.4, 19.6, 15.2, 2.2, 1.0), "n", "m"),
-    part(rrect(3.6, 1.4, 16.8, 18.6, 2.8), "p", "s"),
-    `<circle cx="12" cy="2.65" r=".66" fill="{c}"/>`,
-    rect(5.0, 6.8, 14.0, 4.5, 1.2, "r"),
-    rect(5.8, 4.05, 12.4, 7.35, 1.05, "c"),
-    `<path d="M8.1 7.45l-.82 2.4 1.12-.48.55.58.25-.72.25.72.55-.58 1.12.48-.82-2.4z" fill="{p}"/>`,
-    `<circle cx="9.2" cy="6.65" r="1.75" fill="{p}"/>`,
-    line("M12.2 5.75h4.4M12.2 7.4h4.4M12.2 9.05h3.0", "r", 1.05),
-    rect(4.0, 10.55, 16.0, 4.15, 1.35, "s"),
-    part(rrect(4.4, 10.9, 15.2, 3.2, 1.05), "p", "s").replace(`translate(0 ${LIP})`, "translate(0 .75)"),
-    rect(9.1, 11.95, 5.8, 1.15, 0.57, "c"),
-    rect(5.4, 15.1, 13.2, 3.8, 1.1, "r"),
-    rect(6.0, 15.6, 12.0, 2.8, 0.75, "p"),
-    rect(9.4, 16.45, 5.2, 1.1, 0.55, "c"),
+    part(rrect(1.4, 3.0, 19.0, 14.4, 2.2), "n", "m"),
+    rect(2.9, 4.5, 16.0, 11.4, 1.2, "c"),
+    line("M5.4 7.6h4.4M5.4 10.2h4.4M5.4 12.8h5.4", "r", 1.3),
+    `<path d="M12.6 8.8l-1.2 4.6 1.9-1 1.3 1.4.7-4.4z" fill="{s}"/><path d="M16.0 8.8l1.2 4.6-1.9-1-1.3 1.4-.7-4.4z" fill="{s}"/>`,
+    `<circle cx="14.3" cy="7.6" r="3.1" fill="{s}" transform="translate(0 .6)"/><circle cx="14.3" cy="7.6" r="3.1" fill="{p}"/>`,
+    `<circle cx="14.3" cy="7.6" r="1.5" fill="{c}"/>`,
+    line("M16.9 16.0v-1.4a2.1 2.1 0 0 1 4.2 0v1.4", "s", 1.7).replace("<path", `<path transform="translate(0 .5)"`),
+    line("M16.9 16.0v-1.4a2.1 2.1 0 0 1 4.2 0v1.4", "p", 1.7),
+    part(rrect(14.8, 15.2, 8.4, 7.0, 1.8), "p", "s"),
+    `<circle cx="19.0" cy="18.0" r=".95" fill="{c}"/><path d="M18.45 18.4h1.1l.3 1.8h-1.7z" fill="{c}"/>`,
   ].join(""),
 
   // dns: compact red box with side pipe ports, cream signpost on top (two arrow boards), navy recess with 3 address lines + 3 dots
@@ -1241,18 +1281,16 @@ export const FLAT: Record<string, string> = {
     line("M7.2 14.6l2.9-3.9 2.2 2.4 4.3-5.2", "c", 2.1),
   ].join(""),
 
-  // logs: upright paper scroll, red roll ends, cream sheet with short navy lines
+  // logs: upright paper scroll, red roll ends, cream sheet with `>` prompt lines (no clipboard)
   logs: [
     part(rrect(1.7, 2.9, 3.4, 3.8, 1.5), "p", "s"),
     part(rrect(18.9, 2.9, 3.4, 3.8, 1.5), "p", "s"),
     part(rrect(4.2, 2.3, 15.6, 17.8, 2.2), "n", "m"),
     rect(5.2, 6.2, 13.6, 12.2, 1.1, "c"),
     rect(4.2, 5.75, 15.6, 0.85, 0.42, "m"),
-    line(
-      "M7.0 8.5h2.0M10.7 8.5h6.1M7.0 11.1h2.0M10.7 11.1h4.2M7.0 13.7h2.0M10.7 13.7h5.4M7.0 16.3h2.0M10.7 16.3h3.0",
-      "r",
-      1.45,
-    ),
+    // owner, app icons b1: three log lines, then a red `>_` prompt
+    line("M7.0 8.4h9.8M7.0 10.9h6.6M7.0 13.4h8.4", "r", 1.45),
+    line("M7.2 14.5l1.9 1.4-1.9 1.4M11.0 17.1h3.0", "p", 1.5),
     part(rrect(3.5, 18.0, 17.0, 2.9, 1.45), "n", "m").replace(`translate(0 ${LIP})`, "translate(0 .75)"),
   ].join(""),
 
@@ -1309,6 +1347,133 @@ export const FLAT: Record<string, string> = {
     rect(13.2, 5.3, 5.0, 5.8, 1.0, "c"),
     rect(13.1, 7.0, 5.2, 0.85, 0, "r"),
   ].join(""),
+
+  // --- app icons, batch 1 (owner 2026-11-27): one object, one glyph, reads at 48 px ---
+
+  // translate: a red bubble with an A, a sand bubble behind it with a 文-like glyph
+  translate: [
+    part(
+      "M11.6 1.6h8.6a2.4 2.4 0 0 1 2.4 2.4v6.2a2.4 2.4 0 0 1-2.4 2.4h-.8v2.4l-3-2.4h-4.8a2.4 2.4 0 0 1-2.4-2.4V4a2.4 2.4 0 0 1 2.4-2.4z",
+      "n",
+      "m",
+    ),
+    line("M16 3.6v1.1M13.2 5.4h5.6M14.1 6.7l3.8 4.2M17.9 6.7l-3.8 4.2", "r", 1.15),
+    part(
+      "M3.8 7.6h9a2.4 2.4 0 0 1 2.4 2.4v7a2.4 2.4 0 0 1-2.4 2.4H8.2l-3.4 2.6v-2.6h-1a2.4 2.4 0 0 1-2.4-2.4v-7a2.4 2.4 0 0 1 2.4-2.4z",
+      "p",
+      "s",
+    ),
+    cap("A", 8.3, 17.2, 7.0, "c"),
+  ].join(""),
+
+  // image-gen: a picture (dark frame, cream hills) with a big sand sparkle breaking out of its corner
+  "image-gen": [
+    part(rrect(1.4, 5.2, 17.6, 15.6, 2.4), "p", "s"),
+    rect(3.1, 6.9, 14.2, 12.2, 1.2, "r"),
+    `<path d="M4.4 17.8l4.2-5.4 3 3.6 1.9-2.2 3 4z" fill="{c}"/>`,
+    sparkle(18.2, 6.4, 5.6, "m").replace("<path", `<path transform="translate(0 ${LIP})"`),
+    sparkle(18.2, 6.4, 5.6, "n"),
+  ].join(""),
+
+  // speak: a red speaker with two sand sound waves (also TTS and audio files)
+  speak: [
+    part(
+      "M3.2 8.4h3.4l5.2-4.4a.9.9 0 0 1 1.5.7v14.6a.9.9 0 0 1-1.5.7l-5.2-4.4H3.2a1.4 1.4 0 0 1-1.4-1.4V9.8a1.4 1.4 0 0 1 1.4-1.4z",
+      "p",
+      "s",
+    ),
+    glyph("M16.2 8.6a4.6 4.6 0 0 1 0 6.8M18.9 5.6a8.6 8.6 0 0 1 0 12.8", 2.1, "n", "m"),
+  ].join(""),
+
+  // wake: an ear (listening for the wake word): red outer ear, dark bowl, sand inner fold
+  wake: [
+    part(
+      "M12.4 1.8c4.5 0 7.6 3.3 7.6 7.7 0 2.6-1 4.1-2.3 5.4-1.1 1.1-1.5 2-1.7 3.4-.3 2.2-2 3.9-4.3 3.9-2.2 0-3.9-1.6-4.1-3.7a1.3 1.3 0 0 1 2.6-.3c.1.8.7 1.4 1.5 1.4.9 0 1.6-.7 1.7-1.6.3-2.1 1-3.4 2.5-4.9 1-1 1.5-2 1.5-3.6 0-2.9-2.1-5.1-5-5.1s-5 2.2-5 5.1a1.3 1.3 0 0 1-2.6 0c0-4.4 3.1-7.7 7.6-7.7z",
+      "p",
+      "s",
+    ),
+    `<path d="M12.4 4.4c2.9 0 5 2.2 5 5.1 0 1.6-.5 2.6-1.5 3.6-1.5 1.5-2.2 2.8-2.5 4.9-.1.9-.8 1.6-1.7 1.6-.8 0-1.4-.6-1.5-1.4a1.3 1.3 0 0 0-1.1-1.1V9.5c0-2.9 2.1-5.1 5-5.1z" fill="{r}"/>`,
+    glyph("M10.2 10.6a2.3 2.3 0 0 1 4.4-.9", 1.6, "n", "m"),
+  ].join(""),
+
+  // chip: a processor (red, sand pins on four sides) with the AI sparkle in its dark core
+  chip: [
+    ...[7.6, 12, 16.4].flatMap((v) => [
+      rect(v - 0.8, 1.2, 1.6, 4.2, 0.8, "n"),
+      rect(v - 0.8, 18.6, 1.6, 4.2, 0.8, "n"),
+      rect(1.2, v - 0.8, 4.2, 1.6, 0.8, "n"),
+      rect(18.6, v - 0.8, 4.2, 1.6, 0.8, "n"),
+    ]),
+    part(rrect(4.4, 4.4, 15.2, 15.2, 2.6), "p", "s"),
+    rect(7.0, 7.0, 10, 10, 1.4, "r"),
+    sparkle(12, 12, 3.5, "c"),
+  ].join(""),
+
+  // settings: a plain gear, dark hub with a cream rim
+  settings: [
+    `<path d="${gear(12, 11.4, 8, 10.6, 7.9)}" fill="{s}" stroke="{s}" stroke-width="1.2" stroke-linejoin="round" transform="translate(0 ${LIP})"/>`,
+    `<path d="${gear(12, 11.4, 8, 10.6, 7.9)}" fill="{p}" stroke="{p}" stroke-width="1.2" stroke-linejoin="round"/>`,
+    `<circle cx="12" cy="11.4" r="4.1" fill="{c}"/><circle cx="12" cy="11.4" r="2.9" fill="{r}"/>`,
+  ].join(""),
+
+  // edit: a pencil — red body, sand eraser cap, cream wood tip with a dark point
+  edit: [
+    `<g transform="rotate(45 12 12)">`,
+    part(rrect(9.4, 5.6, 5.2, 12.6, 0.9), "p", "s"),
+    rect(11.3, 6.6, 1.4, 10.6, 0.7, "s"),
+    part(rrect(9.4, -0.4, 5.2, 4.8, 1.8), "n", "m"),
+    rect(9.4, 4.0, 5.2, 1.6, 0, "m"),
+    `<path d="M9.4 18.2h5.2L12 23.6z" fill="{c}"/><path d="M11.05 21.6h1.9L12 23.6z" fill="{r}"/>`,
+    `</g>`,
+  ].join(""),
+
+  // unlock: the lock's twin with the shackle lifted out of the body
+  unlock: [
+    line("M7.8 11.6V5.6a4 4 0 0 1 8 0v1.6", "m", 2.8).replace("<path", `<path transform="translate(0 .6)"`),
+    line("M7.8 11.6V5.6a4 4 0 0 1 8 0v1.6", "n", 2.8),
+    `<g transform="translate(0 .6)">`,
+    part(rrect(4.6, 9.6, 14.8, 12, 2.8), "p", "s"),
+    `<circle cx="12" cy="14.3" r="2.75" fill="{c}"/><path d="M9.9 15.4h4.2l.8 3.5a.7.7 0 0 1-.7.8H9.8a.7.7 0 0 1-.7-.8z" fill="{c}"/>`,
+    `<circle cx="12" cy="14.3" r="1.55" fill="{r}"/>`,
+    `<path d="M11.1 15h1.8l.55 3.15h-2.9z" fill="{r}"/>`,
+    `</g>`,
+  ].join(""),
+
+  // archive: a storage box (sand lid, red box) zipped shut down the middle
+  archive: [
+    part(rrect(3.2, 8.4, 17.6, 13.2, 2.2), "p", "s"),
+    part(rrect(1.8, 3.2, 20.4, 5.6, 1.8), "n", "m"),
+    ...[10.4, 12.6, 14.8].map((y) => rect(10.6, y, 1.6, 1.1, 0.4, "c") + rect(11.8, y + 1.1, 1.6, 1.1, 0.4, "c")),
+    part(rrect(10.3, 17.0, 3.4, 3.4, 1.1), "c", "m").replace(`translate(0 ${LIP})`, "translate(0 .5)"),
+    rect(11.4, 18.1, 1.2, 1.2, 0.6, "r"),
+  ].join(""),
+
+  // image: a picture — red frame, dark sky, cream mountains and sun
+  image: [
+    part(rrect(1.6, 3.2, 20.8, 17.6, 2.4), "p", "s"),
+    rect(3.3, 4.9, 17.4, 14.2, 1.2, "r"),
+    `<circle cx="15.8" cy="9.2" r="2.1" fill="{c}"/>`,
+    `<path d="M4.6 17.8l5.2-6.8 3.6 4.4 2.3-2.6 3.8 5z" fill="{c}"/>`,
+  ].join(""),
+
+  // controls: plain glyphs in red with the lip, no body around them
+  back: glyph("M19.2 11.5H5.6M11.2 5.2L4.8 11.5l6.4 6.3", 3.4),
+  close: glyph("M5.8 5.3l12.4 12.4M18.2 5.3L5.8 17.7", 3.6),
+  add: glyph("M12 4.2v14.6M4.7 11.5h14.6", 3.6),
+  more: [5.0, 11.5, 18.0].map((y) => part(ellipse(12, y, 2.4, 2.4), "p", "s")).join(""),
+  mic: [
+    glyph("M5.6 10.2v.6a6.4 6.4 0 0 0 12.8 0v-.6M12 17.4v3.2M8.8 21.2h6.4", 2.0, "n", "m"),
+    part(rrect(8.2, 1.4, 7.6, 13.2, 3.8), "p", "s"),
+  ].join(""),
+  send: [
+    `<path d="M2.6 10.4L21.4 2.8l-6 18.4-3.9-7z" fill="{s}" stroke="{s}" stroke-width="1.2" stroke-linejoin="round" transform="translate(0 ${LIP})"/>`,
+    `<path d="M2.6 10.4L21.4 2.8l-9.9 11.4z" fill="{p}" stroke="{p}" stroke-width="1.2" stroke-linejoin="round"/>`,
+    `<path d="M11.5 14.2l9.9-11.4-6 18.4z" fill="{n}" stroke="{n}" stroke-width="1.2" stroke-linejoin="round"/>`,
+  ].join(""),
+  stop: part(rrect(4.4, 3.9, 15.2, 15.2, 3.2), "p", "s"),
+  play: `<path d="M7.6 4.4a1.4 1.4 0 0 1 2.1-1.2l10.6 7.1a1.4 1.4 0 0 1 0 2.4L9.7 19.8a1.4 1.4 0 0 1-2.1-1.2z" fill="{s}" transform="translate(0 ${LIP})"/><path d="M7.6 4.4a1.4 1.4 0 0 1 2.1-1.2l10.6 7.1a1.4 1.4 0 0 1 0 2.4L9.7 19.8a1.4 1.4 0 0 1-2.1-1.2z" fill="{p}"/>`,
+  pause: [part(rrect(5.4, 3.6, 4.8, 15.8, 1.8), "p", "s"), part(rrect(13.8, 3.6, 4.8, 15.8, 1.8), "p", "s")].join(""),
+  copy: [part(rrect(2.4, 1.6, 13.0, 15.6, 2.2), "n", "m"), part(rrect(8.6, 6.2, 13.0, 15.6, 2.2), "p", "s")].join(""),
 }
 
 const VAR = Object.fromEntries(Object.keys(ROLES.light).map((k) => [k, cssVar(k)])) as Record<Role, string>
@@ -1340,7 +1505,15 @@ const STAMP_KNOCKOUT: Record<string, (svg: string) => string> = {
       )
       .replace(/(<circle cx="(?:15\.2|17\.7|20\.2)" cy="8\.1" r="1" fill=")\{p\}/g, "$1{r}"),
   transcribe: (svg) => svg.replace('stroke="{c}" stroke-width="1.45"', 'stroke="{r}" stroke-width="1.45"'),
-  page: (svg) => svg.replace(rect(3.8, 3.35, 7.6, 0.85, 0.42, "c"), rect(3.8, 3.35, 7.6, 0.85, 0.42, "r")),
+  // cream lines and fold sit straight on the red sheet: cut them out of the ink
+  page: (svg) =>
+    svg
+      .replaceAll(/(<rect x="7\.4" y="(?:10\.6|13\.8|17)" width="[^"]+" height="1\.6" rx="0\.8" fill=")\{c\}/g, "$1{r}")
+      .replace('<path d="M14.8 1.6v3.9a1.6 1.6 0 0 0 1.6 1.6H20v-.5z" fill="{s}"/>', "")
+      .replace(
+        '<path d="M14.8 1.6v3.4a1.6 1.6 0 0 0 1.6 1.6H20z" fill="{c}"/>',
+        '<path d="M14.8 1.6v3.4a1.6 1.6 0 0 0 1.6 1.6H20z" fill="{r}" stroke="{r}" stroke-width=".9" stroke-linejoin="round"/><path d="M15.6 2.2v2.6a1 1 0 0 0 1 1h2.6z" fill="{c}"/>',
+      ),
   notetaker: (svg) => svg.replace('stroke="{p}" stroke-width="1.15"', 'stroke="{r}" stroke-width="1.15"'),
   // one ink: cut a thin gap round each link where it passes in front, or the chain is one blob
   link: (svg) => {
@@ -1423,16 +1596,42 @@ const STAMP_KNOCKOUT: Record<string, (svg: string) => string> = {
   caddy: (svg) => svg.replaceAll('cy="17.7" r=".75" fill="{c}"', 'cy="17.7" r=".75" fill="{r}"'),
   certstore: (svg) =>
     svg
-      .replace('<circle cx="12" cy="2.65" r=".66" fill="{c}"/>', '<circle cx="12" cy="2.65" r=".66" fill="{r}"/>')
+      .replace('<circle cx="14.3" cy="7.6" r="1.5" fill="{c}"/>', '<circle cx="14.3" cy="7.6" r="1.5" fill="{r}"/>')
+      .replace('<circle cx="19.0" cy="18.0" r=".95" fill="{c}"/>', '<circle cx="19.0" cy="18.0" r=".95" fill="{r}"/>')
       .replace(
-        rect(5.8, 4.05, 12.4, 7.35, 1.05, "c"),
-        rect(5.2, 3.55, 13.6, 4.2, 1.35, "r") + rect(5.8, 4.05, 12.4, 7.35, 1.05, "c"),
+        '<path d="M18.45 18.4h1.1l.3 1.8h-1.7z" fill="{c}"/>',
+        '<path d="M18.45 18.4h1.1l.3 1.8h-1.7z" fill="{r}"/>',
       )
-      .replace('<circle cx="9.2" cy="6.65" r="1.75" fill="{p}"/>', '<circle cx="9.2" cy="6.65" r="1.75" fill="{r}"/>')
-      .replace('2.4z" fill="{p}"', '2.4z" fill="{r}"')
-      .replace(rect(4.0, 10.55, 16.0, 4.15, 1.35, "s"), rect(3.85, 10.4, 16.3, 4.55, 1.5, "r"))
-      .replace(rect(9.1, 11.95, 5.8, 1.15, 0.57, "c"), rect(9.1, 11.95, 5.8, 1.15, 0.57, "r"))
-      .replace(rect(9.4, 16.45, 5.2, 1.1, 0.55, "c"), rect(9.4, 16.45, 5.2, 1.1, 0.55, "r")),
+      .replace(
+        part(rrect(14.8, 15.2, 8.4, 7.0, 1.8), "p", "s"),
+        rect(14.0, 14.4, 10.0, 8.6, 2.3, "r") + part(rrect(14.8, 15.2, 8.4, 7.0, 1.8), "p", "s"),
+      ),
+  // app icons b1: cut a gap where a part overlaps another, cut cream details out of the red body
+  translate: (svg) =>
+    svg
+      .replace(
+        /(<path d="M3\.8 7\.6h9[^"]*") fill="\{s\}" transform="translate\(0 [^"]+\)"\/>/,
+        '$1 fill="{r}" stroke="{r}" stroke-width="1.6" stroke-linejoin="round"/>',
+      )
+      .replace(/(transform="translate\([^"]+\) scale\([^"]+\)" fill=")\{c\}"/, '$1{r}"'),
+  archive: (svg) =>
+    svg
+      .replaceAll(/(height="1\.1" rx="0\.4" fill=")\{c\}/g, "$1{r}")
+      .replace(
+        part(rrect(1.8, 3.2, 20.4, 5.6, 1.8), "n", "m"),
+        rect(3.2, 9.0, 17.6, 1.7, 0, "r") + part(rrect(1.8, 3.2, 20.4, 5.6, 1.8), "n", "m"),
+      )
+      .replace(
+        part(rrect(10.3, 17.0, 3.4, 3.4, 1.1), "c", "m").replace(`translate(0 ${LIP})`, "translate(0 .5)") +
+          rect(11.4, 18.1, 1.2, 1.2, 0.6, "r"),
+        rect(10.3, 17.0, 3.4, 3.4, 1.1, "r") + rect(11.4, 18.1, 1.2, 1.2, 0.6, "c"),
+      ),
+  copy: (svg) =>
+    svg.replace(
+      part(rrect(8.6, 6.2, 13.0, 15.6, 2.2), "p", "s"),
+      rect(7.4, 5.0, 15.4, 18.0, 3.2, "r") + part(rrect(8.6, 6.2, 13.0, 15.6, 2.2), "p", "s"),
+    ),
+  send: (svg) => svg + line("M11.5 14.2l9.9-11.4", "r", 1.0),
   dns: (svg) => svg.replaceAll('cy="19.8" r=".72" fill="{c}"', 'cy="19.8" r=".72" fill="{r}"'),
   // 015 IT diagram icons, part A: knock out cream/lip details sitting straight on same-ink bodies
   key: (svg) =>
@@ -1493,6 +1692,7 @@ const STAMP_KNOCKOUT: Record<string, (svg: string) => string> = {
       ),
   logs: (svg) =>
     svg
+      .replace('stroke="{p}" stroke-width="1.5"', 'stroke="{r}" stroke-width="1.5"')
       .replace(rect(4.2, 5.75, 15.6, 0.85, 0.42, "m"), rect(4.2, 5.75, 15.6, 0.85, 0.42, "r"))
       .replace(
         part(rrect(3.5, 18.0, 17.0, 2.9, 1.45), "n", "m").replace(`translate(0 ${LIP})`, "translate(0 .75)"),
