@@ -1,6 +1,6 @@
 # Viaalink icons
 
-72 icons, each as a 2.5D render (Blender) and a flat twin, in a light and a dark edition.
+94 icons, each as a flat icon (SVG and PNG) in a light and a dark edition; 73 of them also as a 2.5D render (Blender).
 
 | Folder | What |
 |---|---|
@@ -30,6 +30,6 @@ Use `viaalink:<name>-mono` for the one-colour version.
 
 ## Icons
 
-`ai-a` · `api` · `backup` · `bell` · `browser` · `browser-ext` · `bucket` · `cache` · `calendar` · `call` · `certstore` · `chat` · `check` · `cicd` · `cli` · `cloud` · `cluster` · `config` · `container` · `database` · `desktop` · `dns` · `download` · `error` · `files` · `firewall` · `globe` · `info` · `key` · `laptop` · `license` · `link` · `loadbalancer` · `lock` · `logs` · `mail` · `mcp-a` · `meet` · `minutes` · `modem` · `monitoring` · `nas` · `notetaker` · `page` · `payment` · `pending` · `phone` · `qr-pair` · `queue` · `record` · `relay` · `report` · `router` · `search` · `server` · `shield` · `social` · `switch` · `sync` · `tablet` · `team` · `transcribe` · `trash` · `upload` · `user` · `video` · `vm` · `voice-profile` · `vscode` · `warning` · `webhook` · `wifi`
+`add` · `ai-a` · `api` · `archive` · `back` · `backup` · `bell` · `browser` · `browser-ext` · `bucket` · `cache` · `calendar` · `call` · `certstore` · `chat` · `check` · `chip` · `cicd` · `cli` · `close` · `cloud` · `cluster` · `config` · `container` · `copy` · `database` · `desktop` · `dns` · `download` · `edit` · `error` · `files` · `firewall` · `globe` · `image` · `image-gen` · `info` · `key` · `laptop` · `license` · `link` · `loadbalancer` · `lock` · `logs` · `mail` · `mcp-a` · `meet` · `mic` · `minutes` · `modem` · `monitoring` · `more` · `nas` · `notetaker` · `page` · `pause` · `payment` · `pending` · `phone` · `play` · `qr-pair` · `queue` · `record` · `relay` · `report` · `router` · `search` · `send` · `server` · `server-ports` · `settings` · `share` · `shield` · `social` · `speak` · `stop` · `switch` · `sync` · `tablet` · `team` · `transcribe` · `translate` · `trash` · `unlock` · `upload` · `user` · `video` · `vm` · `voice-profile` · `vscode` · `wake` · `warning` · `webhook` · `wifi`
 
 Platform marks (GitHub, Apple, Windows, Linux, Android, Docker, Raspberry Pi, Bluetooth, Caddy) are trademarks of their owners; use them only to say where Viaalink runs.

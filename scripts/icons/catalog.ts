@@ -291,3 +291,34 @@ export const CONCEPTS: IconSubject[] = [
 ]
 
 export const PROBE = ICONS.filter((i) => i.probe)
+
+/**
+ * Flat-only icons: published as flat twins (svg, png/flat, the flat draw.io library, Mermaid) without a
+ * 2.5D render. pack.ts fails on any other name that has no 2.5D render, so a missing render never drops
+ * an icon silently. A listed name that does have a render still gets its 2.5D files.
+ */
+export const FLAT_ONLY = new Set([
+  // app icons batch 1 (owner 2026-11-27)
+  "server-ports",
+  "translate",
+  "image-gen",
+  "speak",
+  "wake",
+  "chip",
+  "settings",
+  "edit",
+  "unlock",
+  "archive",
+  "image",
+  "back",
+  "close",
+  "add",
+  "more",
+  "mic",
+  "send",
+  "stop",
+  "play",
+  "pause",
+  "copy",
+  "share",
+])
