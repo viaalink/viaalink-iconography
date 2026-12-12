@@ -13,6 +13,7 @@
  */
 import { mkdir, readdir, rm } from "node:fs/promises"
 import sharp from "sharp"
+import { FLAT_ONLY } from "./catalog"
 import { FLAT, ROLES, stampSvg, svgFor, svgThemeable } from "./flat"
 import { cssVar, THEME } from "./theme"
 
@@ -37,8 +38,12 @@ const ZIP = `${THEME.brand.slug}-icons.zip`
 const VARS = Object.keys(ROLES.light).map(cssVar).join(" ")
 const have25 = new Set((await readdir(`${R25}/light`)).filter((f) => f.endsWith(".png")).map((f) => f.slice(0, -4)))
 const names = Object.keys(FLAT)
-  .filter((n) => !SKIP.has(n) && !EXTRA_SKIP.has(n) && (ONLY.size === 0 || ONLY.has(n)) && have25.has(n))
+  .filter((n) => !SKIP.has(n) && !EXTRA_SKIP.has(n) && (ONLY.size === 0 || ONLY.has(n)))
   .sort()
+/** A name needs a 2.5D render or a FLAT_ONLY entry (catalog.ts); anything else is a broken round. */
+const missing = names.filter((n) => !have25.has(n) && !FLAT_ONLY.has(n))
+if (missing.length)
+  throw new Error(`pack: no 2.5D render in ${R25} and not FLAT_ONLY (catalog.ts): ${missing.join(", ")}`)
 
 await rm(OUT, { recursive: true, force: true })
 for (const d of [
@@ -78,21 +83,25 @@ for (const n of names) {
   for (const mode of ["light", "dark"] as const) {
     const svg = svgFor(n, mode)
     await Bun.write(`${OUT}/svg/${mode}/${n}.svg`, svg)
-    const png25 = Bun.file(`${R25}/${mode}/${n}.png`)
-    await Bun.write(`${OUT}/png/25d/${mode}/${n}.png`, png25)
     const pngFlat = Bun.file(`${RFLAT}/${mode}/${n}.png`)
     if (await pngFlat.exists()) await Bun.write(`${OUT}/png/flat/${mode}/${n}.png`, pngFlat)
-    const small = await sharp(Buffer.from(await png25.arrayBuffer()))
-      .resize(256, 256)
-      .png()
-      .toBuffer()
-    lib[`25d-${mode}`].push({
-      data: `data:image/png;base64,${small.toString("base64")}`,
-      w: 96,
-      h: 96,
-      title: n,
-      aspect: "fixed",
-    })
+    else if (!have25.has(n))
+      throw new Error(`pack: flat-only ${n} has no PNG in ${RFLAT}/${mode} (just icons-flat ${RFLAT})`)
+    if (have25.has(n)) {
+      const png25 = Bun.file(`${R25}/${mode}/${n}.png`)
+      await Bun.write(`${OUT}/png/25d/${mode}/${n}.png`, png25)
+      const small = await sharp(Buffer.from(await png25.arrayBuffer()))
+        .resize(256, 256)
+        .png()
+        .toBuffer()
+      lib[`25d-${mode}`].push({
+        data: `data:image/png;base64,${small.toString("base64")}`,
+        w: 96,
+        h: 96,
+        title: n,
+        aspect: "fixed",
+      })
+    }
     lib[`flat-${mode}`].push({
       data: `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`,
       w: 64,
@@ -110,7 +119,7 @@ await Bun.write(
   `${OUT}/README.md`,
   `# ${BRAND} icons
 
-${names.length} icons, each as a 2.5D render (Blender) and a flat twin, in a light and a dark edition.
+${names.length} icons, each as a flat icon (SVG and PNG) in a light and a dark edition; ${names.filter((n) => have25.has(n)).length} of them also as a 2.5D render (Blender).
 
 | Folder | What |
 |---|---|
