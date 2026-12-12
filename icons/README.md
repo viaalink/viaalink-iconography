@@ -1,6 +1,6 @@
 # Viaalink icons
 
-94 icons, each as a flat icon (SVG and PNG) in a light and a dark edition; 73 of them also as a 2.5D render (Blender).
+95 icons, each as a flat icon (SVG and PNG) in a light and a dark edition; 73 of them also as a 2.5D render (Blender).
 
 | Folder | What |
 |---|---|
