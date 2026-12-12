@@ -818,14 +818,14 @@ export const FLAT: Record<string, string> = {
   ].join(""),
 
   // graduation: the tutorial and education sign, a mortarboard seen from the front and a little above.
-  // The sand cap sits under the red board; a sand button holds the tassel cord, which runs to the
-  // board's right corner and hangs down beside the cap (owner 2026-12-12: a tutorial icon at the top of the menu).
+  // Calm on purpose (red is for errors, live recording and play only, lead 2026-12-12): a navy cap
+  // under a sand board, a cream button and a navy tassel cord to the board's right corner.
   graduation: [
-    part("M6.6 10.6v4.9c0 1.7 2.4 3 5.4 3s5.4-1.3 5.4-3v-4.9z", "n", "m"),
-    part("M12 3.4l10.4 5.2l-10.4 5.2l-10.4-5.2z", "p", "s"),
-    line("M12 8.6l7.9 2.1v4.1", "n", 1.1),
-    part(rrect(19.0, 14.2, 1.8, 3.6, 0.6), "n", "m"),
-    part(ellipse(12, 8.6, 1.25, 0.75), "n", "m"),
+    part("M6.6 10.6v4.9c0 1.7 2.4 3 5.4 3s5.4-1.3 5.4-3v-4.9z", "r", "m"),
+    part("M12 3.4l10.4 5.2l-10.4 5.2l-10.4-5.2z", "n", "m"),
+    line("M12 8.6l7.9 2.1v4.1", "r", 1.1),
+    part(rrect(19.0, 14.2, 1.8, 3.6, 0.6), "r", "m"),
+    part(ellipse(12, 8.6, 1.25, 0.75), "c", "m"),
   ].join(""),
 
   // share: the three-node share sign; the source (red) sends two red tubes to two cream nodes
