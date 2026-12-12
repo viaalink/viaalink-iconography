@@ -817,6 +817,17 @@ export const FLAT: Record<string, string> = {
     part("M5.0 19.4v-5.2h5.2z", "p", "s"),
   ].join(""),
 
+  // graduation: the tutorial and education sign, a mortarboard seen from the front and a little above.
+  // The sand cap sits under the red board; a sand button holds the tassel cord, which runs to the
+  // board's right corner and hangs down beside the cap (owner 2026-12-12: a tutorial icon at the top of the menu).
+  graduation: [
+    part("M6.6 10.6v4.9c0 1.7 2.4 3 5.4 3s5.4-1.3 5.4-3v-4.9z", "n", "m"),
+    part("M12 3.4l10.4 5.2l-10.4 5.2l-10.4-5.2z", "p", "s"),
+    line("M12 8.6l7.9 2.1v4.1", "n", 1.1),
+    part(rrect(19.0, 14.2, 1.8, 3.6, 0.6), "n", "m"),
+    part(ellipse(12, 8.6, 1.25, 0.75), "n", "m"),
+  ].join(""),
+
   // share: the three-node share sign; the source (red) sends two red tubes to two cream nodes
   share: [
     line("M7.2 12L16.8 6.2M7.2 12l9.6 5.8", "s", 2.4).replace("<path", `<path transform="translate(0 ${LIP})"`),

@@ -298,6 +298,8 @@ export const PROBE = ICONS.filter((i) => i.probe)
  * an icon silently. A listed name that does have a render still gets its 2.5D files.
  */
 export const FLAT_ONLY = new Set([
+  // the tutorial mode of the Notu desktop (lead 2026-12-12); its 2.5D twin is still to be made
+  "graduation",
   // app icons batch 1 (owner 2026-11-27)
   "server-ports",
   "translate",
